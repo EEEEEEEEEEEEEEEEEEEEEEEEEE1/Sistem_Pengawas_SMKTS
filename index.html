@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Pengawas — Portal Badan Pengawas Sekolah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        navy: {
+                            800: '#162036',
+                            900: '#0b1120',
+                            950: '#060a14'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="text-slate-800 antialiased min-h-screen" autocomplete="off">
+
+    <!-- Global Action Loading Overlay -->
+    <div id="actionLoadingView" class="hidden fixed inset-0 login-backdrop flex items-center justify-center p-4 z-[70]">
+        <div class="bg-white rounded-3xl shadow-2xl px-8 py-7 border border-slate-100 flex flex-col items-center gap-3">
+            <div class="w-10 h-10 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+            <p class="text-sm font-extrabold text-slate-800">Loading</p>
+        </div>
+    </div>
+
+    <!-- Session Restore Loading Overlay -->
+    <div id="sessionLoadingView" class="hidden fixed inset-0 login-backdrop flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl px-8 py-7 border border-slate-100 flex flex-col items-center gap-3">
+            <div class="w-10 h-10 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+            <p class="text-sm font-extrabold text-slate-800">Logging in</p>
+        </div>
+    </div>
+
+    <!-- Login View -->
+    <div id="loginView" class="fixed inset-0 login-backdrop flex items-center justify-center p-4 z-30">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 sm:p-9 border border-slate-100">
+            <div class="flex items-center justify-between gap-3 mb-6">
+                <div>
+                    <span class="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest">Sistem Pengawas</span>
+                    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">Sign In to Your Account</h1>
+                    <p class="text-sm text-slate-500 mt-1">Enter your User ID and password to access your portal</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-navy-900 flex items-center justify-center shadow-lg border-2 border-amber-400 flex-shrink-0">
+                    <svg class="w-7 h-7 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-3.5-3.5 1.41-1.41L11 13.67l4.59-4.59L17 10.5l-6 6z" />
+                    </svg>
+                </div>
+            </div>
+
+            <div id="loginError" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation text-sm"></i>
+                <span id="loginErrorText">ID / Password incorrect</span>
+            </div>
+
+            <form id="loginForm" class="space-y-4" autocomplete="off">
+                <div>
+                    <label for="loginId" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">User ID</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-user text-sm"></i>
+                        </span>
+                        <input id="loginId" type="text" required autocomplete="off" placeholder="e.g. p_001 / mt_001 / t_001"
+                            class="w-full pl-10 pr-4 py-3 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-500 transition text-slate-800 font-medium" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input id="loginPassword" type="password" required autocomplete="off" placeholder="••••••••"
+                            class="w-full pl-10 pr-10 py-3 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-500 transition text-slate-800 font-medium" />
+                        <button type="button" id="togglePasswordBtn" aria-label="Toggle password visibility"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer">
+                            <i id="passwordEyeIcon" class="fa-regular fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="loginBtn"
+                    class="w-full bg-navy-900 hover:bg-slate-800 text-amber-400 font-extrabold text-sm py-3.5 rounded-xl shadow-lg transition cursor-pointer mt-2 flex items-center justify-center gap-2">
+                    <span id="loginSpinner" class="hidden w-4 h-4 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin"></span>
+                    <span id="loginBtnText">Log In</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-100">
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 text-center">Isi Pantas ID (Kata laluan: 1234)</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="quickFill('p_001', '1234')"
+                        class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-lg transition cursor-pointer">
+                        Prefect
+                    </button>
+                    <button type="button" onclick="quickFill('mt_001', '1234')"
+                        class="text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2 rounded-lg transition cursor-pointer">
+                        MT Council
+                    </button>
+                    <button type="button" onclick="quickFill('t_001', '1234')"
+                        class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 py-2 rounded-lg transition cursor-pointer">
+                        Teacher
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Portal View -->
+    <div id="appView" class="hidden min-h-screen flex flex-col">
+        <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5">
+            <div class="glass-card rounded-3xl border border-white/40 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-navy-900 flex items-center justify-center shadow border border-amber-400/70">
+                        <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-3.5-3.5 1.41-1.41L11 13.67l4.59-4.59L17 10.5l-6 6z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-black text-slate-900 leading-tight">Sistem Pengawas</h1>
+                        <p id="syncStatus" class="text-[11px] font-semibold text-slate-500">Bersedia diselaraskan dengan Google Sheets</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <div class="text-right hidden sm:block">
+                        <div id="userDisplayName" class="text-xs font-extrabold text-slate-900"></div>
+                        <div id="userDisplayTier" class="text-[11px] font-bold text-indigo-600"></div>
+                    </div>
+                    <button type="button" onclick="refreshAllData()" title="Segerakkan Data"
+                        class="bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs font-bold px-3.5 py-2.5 rounded-full shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span class="hidden md:inline">Segerak</span>
+                    </button>
+                    <button type="button" onclick="logout()"
+                        class="bg-navy-900 hover:bg-slate-800 text-amber-400 border border-white/20 text-xs font-bold px-4 py-2.5 rounded-full shadow-md transition cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Log Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+            <div class="grid lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-4 space-y-5">
+                    <!-- User Card -->
+                    <div class="glass-card p-5 rounded-3xl border border-white/40 flex items-center justify-between gap-4">
+                        <div>
+                            <span id="profileTierBadge" class="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest">Pengawas Sekolah</span>
+                            <h2 id="profileName" class="text-xl font-black text-slate-900 leading-tight mt-0.5">Nama Pengguna</h2>
+                            <p id="profileClass" class="text-xs font-bold text-slate-500 mt-1">Kelas: -</p>
+                        </div>
+                        <button type="button" id="selfAttendanceBtn" onclick="openSelfAttendanceModal()"
+                            class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-lg transition cursor-pointer flex items-center gap-2 flex-shrink-0">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                            <span id="selfAttendanceBtnLabel">Kehadiran</span>
+                        </button>
+                    </div>
+
+                    <!-- Pill Navigation Menu -->
+                    <div class="glass-card p-5 rounded-3xl border border-white/40 space-y-3">
+                        <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-1">Menu Navigasi</p>
+
+                        <button type="button" data-tab="utama" id="utamaTabBtn" class="pill-btn pill-slate nav-pill active">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-house text-xs"></i></span>
+                            <span class="text-sm">Utama</span>
+                        </button>
+
+                        <button type="button" data-tab="ahli" id="ahliTabBtn" class="pill-btn pill-purple nav-pill hidden">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-users text-xs"></i></span>
+                            <span class="text-sm">Ahli (Semua Pengguna)</span>
+                        </button>
+
+                        <button type="button" data-tab="kantin" class="pill-btn pill-teal nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-utensils text-xs"></i></span>
+                            <span class="text-sm">Jadual Kantin</span>
+                        </button>
+
+                        <button type="button" data-tab="pagar" class="pill-btn pill-pink nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-torii-gate text-xs"></i></span>
+                            <span class="text-sm">Jadual Pagar</span>
+                        </button>
+
+                        <button type="button" data-tab="majlis" class="pill-btn pill-amber nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-calendar-days text-xs"></i></span>
+                            <span class="text-sm">Jadual Majlis</span>
+                        </button>
+
+                        <button type="button" data-tab="attendance" class="pill-btn pill-blue nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-clipboard-check text-xs"></i></span>
+                            <span class="text-sm">Kehadiran Harian</span>
+                        </button>
+
+                        <button type="button" data-tab="merit" id="meritTabBtn" class="pill-btn pill-indigo nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-star text-xs"></i></span>
+                            <span class="text-sm">Merit</span>
+                        </button>
+
+                        <button type="button" onclick="openProfileModal()" class="pill-btn pill-slate">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-id-badge text-xs"></i></span>
+                            <span class="text-sm">Profil & Akses</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Workspace Area -->
+                <div class="lg:col-span-8 space-y-6">
+
+                    <!-- UTAMA PANEL -->
+                    <section id="tab-utama" class="tab-panel glass-card p-6 rounded-3xl border border-white/40 space-y-5">
+                        <div class="border-b border-slate-200/80 pb-3">
+                            <span class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wider">Halaman Utama</span>
+                            <h2 class="text-2xl font-black text-slate-900">Selamat Datang</h2>
+                        </div>
+                        <div id="utamaMediaContainer" class="flex items-center justify-center py-4"></div>
+                    </section>
+
+                    <!-- AHLI PANEL -->
+                    <section id="tab-ahli" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <div>
+                                <span class="text-[11px] font-extrabold text-purple-700 uppercase tracking-wider">Akses Guru Sahaja</span>
+                                <h2 class="text-lg font-black text-slate-900">Ahli (Semua Pengguna)</h2>
+                            </div>
+                            <span id="ahliCountBadge" class="text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 rounded-full self-start sm:self-center">
+                                0 Ahli
+                            </span>
+                        </div>
+
+                        <div class="grid sm:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <div class="sm:col-span-2">
+                                <input id="ahliSearchInput" type="text" autocomplete="off" placeholder="Cari ID, nama, atau kelas..."
+                                    class="w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            </div>
+                            <select id="ahliTierFilter"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                <option value="ALL">Semua Tier</option>
+                                <option value="Prefect">Prefect</option>
+                                <option value="MT (Majlis Tertinggi)">MT (Majlis Tertinggi)</option>
+                                <option value="Teacher">Teacher</option>
+                            </select>
+                            <select id="ahliSortSelect"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                <option value="name">Susun: Nama</option>
+                                <option value="className">Susun: Kelas</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">ID</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Kelas</th>
+                                        <th class="p-3">Tier</th>
+                                        <th class="p-3">Kata Laluan</th>
+                                        <th class="p-3 rounded-tr-xl text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ahliTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- KANTIN PANEL -->
+                    <section id="tab-kantin" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <div>
+                                <span class="text-[11px] font-extrabold text-teal-700 uppercase tracking-wider">Tugasan Rehat</span>
+                                <h2 class="text-lg font-black text-slate-900">Jadual Tugas Kantin (Kantin)</h2>
+                            </div>
+                            <span id="todayDateBadge" class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full self-start sm:self-center"></span>
+                        </div>
+
+                        <form id="kantinForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <input id="kantinName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <select id="kantinDay" class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="Isnin">Isnin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Khamis">Khamis</option>
+                                <option value="Jumaat">Jumaat</option>
+                            </select>
+                            <input id="kantinSyif" type="text" required autocomplete="off" placeholder="Syif (cth: Rehat 1)"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            <input id="kantinStation" type="text" required autocomplete="off" placeholder="Stesen (cth: Sub-Zone B)"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                + Tambah
+                            </button>
+                        </form>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">Nama</th>
+                                        <th class="p-3">Hari</th>
+                                        <th class="p-3">Syif</th>
+                                        <th class="p-3">Stesen</th>
+                                        <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="kantinTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- PAGAR PANEL -->
+                    <section id="tab-pagar" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="border-b border-slate-200/80 pb-3">
+                            <span class="text-[11px] font-extrabold text-pink-700 uppercase tracking-wider">Kawalan Pintu Masuk</span>
+                            <h2 class="text-lg font-black text-slate-900">Jadual Jaga Pagar (Pagar)</h2>
+                        </div>
+
+                        <form id="pagarForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <input id="pagarName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <select id="pagarDay" class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="Isnin">Isnin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Khamis">Khamis</option>
+                                <option value="Jumaat">Jumaat</option>
+                            </select>
+                            <input id="pagarGate" type="text" required autocomplete="off" placeholder="Pintu Pagar (cth: Utama)"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <input id="pagarSyif" type="text" required autocomplete="off" placeholder="Syif (cth: Pagi / Balik)"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            <button type="submit" class="bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                + Tambah
+                            </button>
+                        </form>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">Nama</th>
+                                        <th class="p-3">Hari</th>
+                                        <th class="p-3">Pintu Pagar</th>
+                                        <th class="p-3">Syif</th>
+                                        <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pagarTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- MAJLIS PANEL -->
+                    <section id="tab-majlis" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="border-b border-slate-200/80 pb-3">
+                            <span class="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider">Acara & Perhimpunan</span>
+                            <h2 class="text-lg font-black text-slate-900">Jadual Tugas Majlis (Majlis)</h2>
+                        </div>
+
+                        <form id="majlisForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <input id="majlisTitle" type="text" required autocomplete="off" placeholder="Tajuk Program"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <input id="majlisDate" type="date" required autocomplete="off"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <input id="majlisLocation" type="text" required autocomplete="off" placeholder="Lokasi"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            <input id="majlisName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <input id="majlisRole" type="text" required autocomplete="off" placeholder="Peranan (cth: PA sistem)"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-navy-950 font-extrabold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                + Tambah
+                            </button>
+                        </form>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">Program</th>
+                                        <th class="p-3">Tarikh</th>
+                                        <th class="p-3">Lokasi</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Peranan</th>
+                                        <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="majlisTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- ATTENDANCE PANEL -->
+                    <section id="tab-attendance" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="border-b border-slate-200/80 pb-3">
+                            <span class="text-[11px] font-extrabold text-blue-700 uppercase tracking-wider">Rekod Harian</span>
+                            <h2 class="text-lg font-black text-slate-900">Kehadiran Pengawas (Attendance)</h2>
+                        </div>
+
+                        <div class="grid sm:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <div class="sm:col-span-2">
+                                <input id="attendanceSearchInput" type="text" autocomplete="off" placeholder="Cari ID, nama, kelas, atau catatan..."
+                                    class="w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                            </div>
+                            <select id="attendanceStatusFilter"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                <option value="ALL">Semua Status</option>
+                                <option value="N/A">N/A</option>
+                                <option value="Hadir">Hadir</option>
+                                <option value="Tidak Hadir">Tidak Hadir</option>
+                            </select>
+                            <select id="attendanceSortSelect"
+                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                <option value="name">Susun: Nama</option>
+                                <option value="className">Susun: Kelas</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">ID</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Kelas</th>
+                                        <th class="p-3">Status</th>
+                                        <th class="p-3">Catatan</th>
+                                        <th class="p-3 teacher-only hidden text-right rounded-tr-xl">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- MERIT PANEL -->
+                    <section id="tab-merit" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+                            <div>
+                                <span id="meritScopeLabel" class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wider">Rekod Merit</span>
+                                <h2 class="text-lg font-black text-slate-900">Merit</h2>
+                            </div>
+                            <button type="button" id="exportMeritBtn" onclick="exportMeritCsv()"
+                                class="teacher-only hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-md cursor-pointer flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span>Eksport CSV merit semmua pengawas terkini</span>
+                            </button>
+                        </div>
+
+                        <div id="meritControlsBar" class="teacher-only hidden bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                            <div class="grid sm:grid-cols-3 gap-3">
+                                <input id="meritSearchInput" type="text" autocomplete="off" placeholder="Cari nama pengawas..." list="prefectNamesList"
+                                    class="sm:col-span-2 w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                                <select id="meritSortSelect"
+                                    class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                    <option value="name">Susun: Nama</option>
+                                    <option value="className">Susun: Kelas</option>
+                                </select>
+                            </div>
+                            <form id="meritUpdateForm" autocomplete="off" class="grid sm:grid-cols-4 gap-3">
+                                <select id="meritActionSelect"
+                                    class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                    <option value="-">-</option>
+                                    <option value="menambah">menambah</option>
+                                    <option value="menolak">menolak</option>
+                                </select>
+                                <input id="meritPointsNumber" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nombor sahaja"
+                                    class="text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                                <input id="meritReasonInput" type="text" maxlength="50" autocomplete="off" placeholder="Sebab (maks 50 aksara)"
+                                    class="text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
+                                <button type="submit"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                    Kemaskini
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2">Merit terkini</h3>
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">ID</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Kelas</th>
+                                        <th class="p-3">Mata</th>
+                                        <th class="p-3">Tarikh Kemaskini</th>
+                                        <th class="p-3 rounded-tr-xl">Masa Kemaskini</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="meritCurrentTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2">Log Merit</h3>
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">ID</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Kelas</th>
+                                        <th class="p-3">Mata</th>
+                                        <th class="p-3">Sebab</th>
+                                        <th class="p-3">Tarikh</th>
+                                        <th class="p-3 rounded-tr-xl">Masa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="meritLogsTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <datalist id="prefectNamesList"></datalist>
+
+    <!-- Attendance Check Modal -->
+    <div id="attendanceModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold text-blue-600 uppercase tracking-wider">Kehadiran</span>
+                    <h3 id="attendanceModalTitle" class="text-base font-extrabold text-slate-900">Tandakan Kehadiran</h3>
+                </div>
+                <button type="button" onclick="closeAttendanceModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="attendanceChoiceStep" class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="submitAttendanceStatus('Hadir', '')"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3.5 rounded-xl transition cursor-pointer">
+                    Hadir
+                </button>
+                <button type="button" onclick="showAbsentNoteStep()"
+                    class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm py-3.5 rounded-xl transition cursor-pointer">
+                    Tidak Hadir
+                </button>
+            </div>
+
+            <div id="attendanceNoteStep" class="hidden space-y-3">
+                <div>
+                    <label for="attendanceNoteInput" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                        Catatan (maksimum 50 aksara)
+                    </label>
+                    <textarea id="attendanceNoteInput" maxlength="50" rows="3" autocomplete="off" placeholder="Nyatakan sebab tidak hadir..."
+                        class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/30"></textarea>
+                    <p id="attendanceNoteCount" class="text-[11px] text-slate-400 text-right mt-1">0 / 50</p>
+                </div>
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <button type="button" onclick="showAttendanceChoiceStep()"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer">
+                        Kembali
+                    </button>
+                    <button type="button" onclick="saveAbsentAttendance()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer">
+                        Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kemaskini User Action Modal -->
+    <div id="userActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold text-indigo-600 uppercase tracking-wider">Kemaskini Pengguna</span>
+                    <h3 id="actionModalUserLabel" class="text-base font-extrabold text-slate-900"></h3>
+                </div>
+                <button type="button" onclick="closeUserActionModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="openChangePasswordBox()"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-3 rounded-xl transition cursor-pointer">
+                    Tukar kata laluan
+                </button>
+                <button type="button" onclick="openDeleteUserConfirmModal()"
+                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-3 rounded-xl transition cursor-pointer">
+                    Padamkan pengguna
+                </button>
+            </div>
+
+            <form id="changePasswordForm" autocomplete="off" class="hidden space-y-3 pt-2 border-t border-slate-100">
+                <label for="newPasswordInput" class="block text-[11px] font-bold text-slate-600 uppercase">Kata Laluan Baharu</label>
+                <input id="newPasswordInput" type="text" required autocomplete="off" placeholder="Masukkan kata laluan baharu"
+                    class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
+                <button type="submit" id="savePasswordBtn"
+                    class="w-full bg-navy-900 hover:bg-slate-800 text-amber-400 font-bold text-xs py-2.5 rounded-xl cursor-pointer">
+                    Simpan Kata Laluan
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Delete User Modal -->
+    <div id="confirmDeleteUserModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-rose-700">Padamkan pengguna</h3>
+            </div>
+            <p id="confirmDeleteUserText" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeConfirmDeleteUserModal()"
+                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3 rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="confirmDeleteUserBtn" onclick="confirmDeleteUser()"
+                    class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-3 rounded-xl cursor-pointer">
+                    Padamkan pengguna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reusable Info Modal -->
+    <div id="moduleModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Maklumat</h3>
+                <button type="button" onclick="closeModuleModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p id="modalBody" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            <button type="button" onclick="closeModuleModal()"
+                class="w-full bg-navy-900 hover:bg-slate-800 text-amber-400 font-bold text-xs py-3 rounded-xl cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/schedules.js"></script>
+    <script src="js/attendance.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
