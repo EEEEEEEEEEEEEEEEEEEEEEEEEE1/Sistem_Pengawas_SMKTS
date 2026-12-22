@@ -1,3 +1,97 @@
+function openMobileDrawer() {
+    syncMobileDrawerItems();
+    const backdrop = document.getElementById("mobileDrawerBackdrop");
+    const drawer = document.getElementById("mobileNavDrawer");
+    if (backdrop) backdrop.classList.remove("hidden");
+    if (drawer) drawer.classList.add("open");
+}
+
+function closeMobileDrawer() {
+    const backdrop = document.getElementById("mobileDrawerBackdrop");
+    const drawer = document.getElementById("mobileNavDrawer");
+    if (drawer) drawer.classList.remove("open");
+    if (backdrop) backdrop.classList.add("hidden");
+}
+
+function syncMobileDrawerItems() {
+    const desktopCard = document.getElementById("desktopNavCard");
+    const mobileContainer = document.getElementById("mobileNavContainer");
+    if (!desktopCard || !mobileContainer) return;
+
+    mobileContainer.innerHTML = "";
+    const buttons = desktopCard.querySelectorAll("button");
+    buttons.forEach(origBtn => {
+        const clone = origBtn.cloneNode(true);
+        clone.removeAttribute("id");
+        clone.addEventListener("click", () => {
+            closeMobileDrawer();
+            if (clone.dataset.tab) {
+                switchTab(clone.dataset.tab);
+            } else {
+                openProfileModal();
+            }
+        });
+        mobileContainer.appendChild(clone);
+    });
+}
+
+function openCreateUserModal() {
+    if (!isTeacher()) {
+        openModuleModal("Akses Ditolak", "Hanya guru (admin) boleh menambah pengguna.");
+        return;
+    }
+    document.getElementById("createUserForm")?.reset();
+    document.getElementById("createUserModal")?.classList.remove("hidden");
+}
+
+function closeCreateUserModal() {
+    document.getElementById("createUserModal")?.classList.add("hidden");
+}
+
+async function handleCreateUserSubmit(e) {
+    e.preventDefault();
+    if (!isTeacher()) return;
+
+    const id = document.getElementById("newUserId").value.trim().slice(0, 150);
+    const password = document.getElementById("newUserPassword").value.trim().slice(0, 150);
+    const name = document.getElementById("newUserName").value.trim().slice(0, 150);
+    const className = document.getElementById("newUserClass").value.trim().slice(0, 150);
+    const tier = document.getElementById("newUserTier").value.trim();
+
+    if (!id || !password || !name || !tier) {
+        openModuleModal("Input Tidak Lengkap", "Sila isi ID, Katalaluan, Nama, dan Tier.");
+        return;
+    }
+
+    const duplicate = (db.users || []).some(
+        u => String(u.id || "").trim().toLowerCase() === id.toLowerCase()
+    );
+    if (duplicate) {
+        openModuleModal("ID Wujud", `ID "${id}" telah digunakan.`);
+        return;
+    }
+
+    try {
+        await postSheet({
+            sheet: SHEETS.USERS,
+            action: "createUser",
+            id,
+            password,
+            name,
+            className,
+            tier
+        }, { holdUntilModal: true });
+
+        closeCreateUserModal();
+        await refreshAllData();
+        openModuleModal("Pengguna Ditambah", `Pengguna ${name} (${id}) berjaya ditambah.`);
+    } catch (err) {
+        console.error(err);
+        releaseModalLoadingHold();
+        openModuleModal("Ralat", "Gagal menambah pengguna baharu.");
+    }
+}
+
 function openModuleModal(title, body) {
     document.getElementById("modalTitle").innerText = title;
     document.getElementById("modalBody").innerText = body;
@@ -13,7 +107,7 @@ function openProfileModal() {
     if (!currentUser) return;
     openModuleModal(
         "Profil Pengguna",
-        `ID: ${currentUser.id || "-"}\nNama: ${currentUser.name || "-"}\nKelas: ${currentUser.className || "-"}\nTier: ${currentUser.tier || "-"}`
+        `ID: ${currentUser.id || "-"}\nKatalaluan: ${currentUser.password || "-"}\nNama: ${currentUser.name || "-"}\nKelas: ${currentUser.className || "-"}\nTier: ${currentUser.tier || "-"}`
     );
 }
 
@@ -68,7 +162,7 @@ async function handleSaveNewPassword(e) {
     e.preventDefault();
     if (!isTeacher() || !selectedUserForAction) return;
 
-    const newPw = document.getElementById("newPasswordInput").value.trim();
+    const newPw = document.getElementById("newPasswordInput").value.trim().slice(0, 150);
     if (!newPw) return;
 
     try {
@@ -134,7 +228,7 @@ function renderAhli() {
     const selectedTier = document.getElementById("ahliTierFilter")?.value || "ALL";
     const sortBy = document.getElementById("ahliSortSelect")?.value || "name";
 
-    const filtered = sortByField(
+    const filtered = sortAttendanceRows(
         users.filter(u => {
             const tier = String(u.tier || "");
             const matchesTier = selectedTier === "ALL" || tier.toLowerCase() === selectedTier.toLowerCase();
@@ -178,6 +272,7 @@ function showApp() {
     document.getElementById("appView").classList.remove("hidden");
     applyRoleUI();
     renderAll();
+    syncMobileDrawerItems();
     switchTab("utama");
 }
 
@@ -186,6 +281,7 @@ function renderAll() {
     renderSchedules();
     renderAttendanceAndMerit();
     renderAhli();
+    syncMobileDrawerItems();
 }
 
 async function refreshAllData() {
@@ -215,7 +311,10 @@ function switchTab(tabName) {
 document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("input, textarea").forEach(el => {
         el.setAttribute("autocomplete", "off");
+        el.setAttribute("maxlength", "150");
     });
+
+    updateKantinLokasiOptions();
 
     const badge = document.getElementById("todayDateBadge");
     if (badge) {
@@ -229,9 +328,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("togglePasswordBtn").addEventListener("click", togglePasswordVisibility);
-    document.getElementById("kantinForm").addEventListener("submit", addKantin);
     document.getElementById("pagarForm").addEventListener("submit", addPagar);
+    document.getElementById("kantinForm").addEventListener("submit", addKantin);
     document.getElementById("majlisForm").addEventListener("submit", addMajlis);
+    document.getElementById("createUserForm").addEventListener("submit", handleCreateUserSubmit);
     document.getElementById("changePasswordForm").addEventListener("submit", handleSaveNewPassword);
     document.getElementById("meritUpdateForm").addEventListener("submit", handleMeritUpdateSubmit);
 
@@ -239,8 +339,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.target.value = e.target.value.replace(/[^\d]/g, "");
     });
 
+    document.getElementById("meritReasonInput")?.addEventListener("input", e => {
+        document.getElementById("meritReasonCount").textContent = `${e.target.value.length} / 150`;
+    });
+
     document.getElementById("attendanceNoteInput")?.addEventListener("input", e => {
-        document.getElementById("attendanceNoteCount").textContent = `${e.target.value.length} / 50`;
+        document.getElementById("attendanceNoteCount").textContent = `${e.target.value.length} / 150`;
     });
 
     document.getElementById("ahliSearchInput")?.addEventListener("input", renderAhli);
@@ -251,10 +355,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("attendanceStatusFilter")?.addEventListener("change", renderAttendanceAndMerit);
     document.getElementById("attendanceSortSelect")?.addEventListener("change", renderAttendanceAndMerit);
 
-    document.getElementById("meritSearchInput")?.addEventListener("input", renderAttendanceAndMerit);
+    document.getElementById("meritSearchInput")?.addEventListener("input", () => {
+        meritLogCurrentPage = 1;
+        renderAttendanceAndMerit();
+    });
     document.getElementById("meritSortSelect")?.addEventListener("change", renderAttendanceAndMerit);
 
-    document.querySelectorAll(".nav-pill").forEach(btn => {
+    document.querySelectorAll("#desktopNavCard .nav-pill").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
