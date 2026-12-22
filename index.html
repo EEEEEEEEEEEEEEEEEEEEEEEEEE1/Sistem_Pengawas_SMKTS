@@ -71,7 +71,7 @@
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                             <i class="fa-solid fa-user text-sm"></i>
                         </span>
-                        <input id="loginId" type="text" required autocomplete="off" placeholder="e.g. p_001 / mt_001 / t_001"
+                        <input id="loginId" type="text" required maxlength="150" autocomplete="off" placeholder="e.g. p_001 / mt_001 / t_001"
                             class="w-full pl-10 pr-4 py-3 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-500 transition text-slate-800 font-medium" />
                     </div>
                 </div>
@@ -82,7 +82,7 @@
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                             <i class="fa-solid fa-lock text-sm"></i>
                         </span>
-                        <input id="loginPassword" type="password" required autocomplete="off" placeholder="••••••••"
+                        <input id="loginPassword" type="password" required maxlength="150" autocomplete="off" placeholder="••••••••"
                             class="w-full pl-10 pr-10 py-3 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-500 transition text-slate-800 font-medium" />
                         <button type="button" id="togglePasswordBtn" aria-label="Toggle password visibility"
                             class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -123,6 +123,10 @@
         <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5">
             <div class="glass-card rounded-3xl border border-white/40 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
+                    <button type="button" id="mobileMenuBtn" onclick="openMobileDrawer()" aria-label="Buka Menu"
+                        class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center cursor-pointer transition">
+                        <i class="fa-solid fa-bars text-base"></i>
+                    </button>
                     <div class="w-11 h-11 rounded-2xl bg-navy-900 flex items-center justify-center shadow border border-amber-400/70">
                         <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-3.5-3.5 1.41-1.41L11 13.67l4.59-4.59L17 10.5l-6 6z" />
@@ -153,6 +157,24 @@
             </div>
         </header>
 
+        <!-- Mobile Left Drawer Backdrop & Panel -->
+        <div id="mobileDrawerBackdrop" onclick="closeMobileDrawer()"
+            class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-40 lg:hidden"></div>
+        <aside id="mobileNavDrawer"
+            class="mobile-drawer fixed top-0 left-0 bottom-0 w-72 max-w-[82vw] bg-white/95 backdrop-blur-xl shadow-2xl z-50 p-5 flex flex-col gap-4 overflow-y-auto lg:hidden">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest">Sistem Pengawas</span>
+                    <h2 class="text-base font-black text-slate-900">Menu Navigasi</h2>
+                </div>
+                <button type="button" onclick="closeMobileDrawer()" aria-label="Tutup Menu"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="mobileNavContainer" class="space-y-2.5"></div>
+        </aside>
+
         <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 <div class="lg:col-span-4 space-y-5">
@@ -170,8 +192,8 @@
                         </button>
                     </div>
 
-                    <!-- Pill Navigation Menu -->
-                    <div class="glass-card p-5 rounded-3xl border border-white/40 space-y-3">
+                    <!-- Desktop Pill Navigation Menu -->
+                    <div id="desktopNavCard" class="hidden lg:block glass-card p-5 rounded-3xl border border-white/40 space-y-3">
                         <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-1">Menu Navigasi</p>
 
                         <button type="button" data-tab="utama" id="utamaTabBtn" class="pill-btn pill-slate nav-pill active">
@@ -184,22 +206,22 @@
                             <span class="text-sm">Ahli (Semua Pengguna)</span>
                         </button>
 
-                        <button type="button" data-tab="kantin" class="pill-btn pill-teal nav-pill">
-                            <span class="pill-icon-circle"><i class="fa-solid fa-utensils text-xs"></i></span>
-                            <span class="text-sm">Jadual Kantin</span>
-                        </button>
-
-                        <button type="button" data-tab="pagar" class="pill-btn pill-pink nav-pill">
+                        <button type="button" data-tab="pagar" id="pagarTabBtn" class="pill-btn pill-pink nav-pill">
                             <span class="pill-icon-circle"><i class="fa-solid fa-torii-gate text-xs"></i></span>
-                            <span class="text-sm">Jadual Pagar</span>
+                            <span class="text-sm">Jadual Pagi</span>
                         </button>
 
-                        <button type="button" data-tab="majlis" class="pill-btn pill-amber nav-pill">
+                        <button type="button" data-tab="kantin" id="kantinTabBtn" class="pill-btn pill-teal nav-pill">
+                            <span class="pill-icon-circle"><i class="fa-solid fa-utensils text-xs"></i></span>
+                            <span class="text-sm">Jadual Rehat</span>
+                        </button>
+
+                        <button type="button" data-tab="majlis" id="majlisTabBtn" class="pill-btn pill-amber nav-pill">
                             <span class="pill-icon-circle"><i class="fa-solid fa-calendar-days text-xs"></i></span>
                             <span class="text-sm">Jadual Majlis</span>
                         </button>
 
-                        <button type="button" data-tab="attendance" class="pill-btn pill-blue nav-pill">
+                        <button type="button" data-tab="attendance" id="attendanceTabBtn" class="pill-btn pill-blue nav-pill">
                             <span class="pill-icon-circle"><i class="fa-solid fa-clipboard-check text-xs"></i></span>
                             <span class="text-sm">Kehadiran Harian</span>
                         </button>
@@ -240,23 +262,34 @@
                             </span>
                         </div>
 
-                        <div class="grid sm:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
-                            <div class="sm:col-span-2">
-                                <input id="ahliSearchInput" type="text" autocomplete="off" placeholder="Cari ID, nama, atau kelas..."
+                        <div class="grid sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 items-center">
+                            <div class="sm:col-span-4">
+                                <input id="ahliSearchInput" type="text" maxlength="150" autocomplete="off" placeholder="Cari ID, nama, atau kelas..."
                                     class="w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
                             </div>
-                            <select id="ahliTierFilter"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
-                                <option value="ALL">Semua Tier</option>
-                                <option value="Prefect">Prefect</option>
-                                <option value="MT (Majlis Tertinggi)">MT (Majlis Tertinggi)</option>
-                                <option value="Teacher">Teacher</option>
-                            </select>
-                            <select id="ahliSortSelect"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
-                                <option value="name">Susun: Nama</option>
-                                <option value="className">Susun: Kelas</option>
-                            </select>
+                            <div class="sm:col-span-3">
+                                <select id="ahliTierFilter"
+                                    class="wrap-select w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                    <option value="ALL">Semua Tier</option>
+                                    <option value="Prefect">Prefect</option>
+                                    <option value="MT (Majlis Tertinggi)">MT (Majlis Tertinggi)</option>
+                                    <option value="Teacher">Teacher</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <select id="ahliSortSelect"
+                                    class="wrap-select w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                    <option value="name">Susun: Nama</option>
+                                    <option value="className">Susun: Kelas</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3 flex justify-end">
+                                <button type="button" onclick="openCreateUserModal()"
+                                    class="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-user-plus"></i>
+                                    <span>Tambah Pengguna</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="overflow-x-auto">
@@ -276,30 +309,101 @@
                         </div>
                     </section>
 
-                    <!-- KANTIN PANEL -->
-                    <section id="tab-kantin" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-                            <div>
-                                <span class="text-[11px] font-extrabold text-teal-700 uppercase tracking-wider">Tugasan Rehat</span>
-                                <h2 class="text-lg font-black text-slate-900">Jadual Tugas Kantin (Kantin)</h2>
-                            </div>
-                            <span id="todayDateBadge" class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full self-start sm:self-center"></span>
+                    <!-- JADUAL PAGI PANEL -->
+                    <section id="tab-pagar" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="border-b border-slate-200/80 pb-3">
+                            <span class="text-[11px] font-extrabold text-pink-700 uppercase tracking-wider">Tugas Pagi</span>
+                            <h2 class="text-lg font-black text-slate-900">Jadual Pagi</h2>
                         </div>
 
-                        <form id="kantinForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
-                            <input id="kantinName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
+                        <form id="pagarForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <input id="pagarName" type="text" required maxlength="150" autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                            <select id="kantinDay" class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                            <select id="pagarDay" class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
                                 <option value="Isnin">Isnin</option>
                                 <option value="Selasa">Selasa</option>
                                 <option value="Rabu">Rabu</option>
                                 <option value="Khamis">Khamis</option>
                                 <option value="Jumaat">Jumaat</option>
                             </select>
-                            <input id="kantinSyif" type="text" required autocomplete="off" placeholder="Syif (cth: Rehat 1)"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
-                            <input id="kantinStation" type="text" required autocomplete="off" placeholder="Stesen (cth: Sub-Zone B)"
+                            <select id="pagarTugas" required class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="" disabled selected>Pilih Tugas</option>
+                                <option value="PENGACARA MAJLIS PERHIMPUNAN">PENGACARA MAJLIS PERHIMPUNAN</option>
+                                <option value="BENDERA">BENDERA</option>
+                                <option value="BACAAN DOA">BACAAN DOA</option>
+                                <option value="BACAAN IKRAR">BACAAN IKRAR</option>
+                                <option value="LAUNGAN KASIH & ANTIBULI & TAHUN INI">LAUNGAN KASIH & ANTIBULI & TAHUN INI</option>
+                                <option value="SIAR RAYA">SIAR RAYA</option>
+                                <option value="TANDAS PEREMPUAN & TANDAS LELAKI">TANDAS PEREMPUAN & TANDAS LELAKI</option>
+                                <option value="LORONG PEMERIKSAAN">LORONG PEMERIKSAAN</option>
+                                <option value="I LOVE SERAYA">I LOVE SERAYA</option>
+                                <option value="BUKIT">BUKIT</option>
+                                <option value="RONDA">RONDA</option>
+                                <option value="BARISAN MURID">BARISAN MURID</option>
+                                <option value="MURID LEWAT">MURID LEWAT</option>
+                                <option value="PAGAR">PAGAR</option>
+                                <option value="TUGAS-TUGAS KHAS">TUGAS-TUGAS KHAS</option>
+                            </select>
+                            <button type="submit" class="bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                + Tambah
+                            </button>
+                        </form>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-slate-700">
+                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="p-3 rounded-tl-xl">Nama</th>
+                                        <th class="p-3">Hari</th>
+                                        <th class="p-3">Tugas</th>
+                                        <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pagarTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- JADUAL REHAT PANEL -->
+                    <section id="tab-kantin" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <div>
+                                <span class="text-[11px] font-extrabold text-teal-700 uppercase tracking-wider">Tugasan Rehat</span>
+                                <h2 class="text-lg font-black text-slate-900">Jadual Rehat</h2>
+                            </div>
+                            <span id="todayDateBadge" class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full self-start sm:self-center"></span>
+                        </div>
+
+                        <form id="kantinForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                            <input id="kantinName" type="text" required maxlength="150" autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                            <select id="kantinDay" class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="Isnin">Isnin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Khamis">Khamis</option>
+                                <option value="Jumaat">Jumaat</option>
+                            </select>
+                            <select id="kantinSyif" class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="-">-</option>
+                                <option value="Rehat 1">Rehat 1</option>
+                                <option value="Rehat 2">Rehat 2</option>
+                            </select>
+                            <select id="kantinTempat" required onchange="updateKantinLokasiOptions()" class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="" disabled selected>Pilih Tempat</option>
+                                <option value="BLOK A">BLOK A</option>
+                                <option value="BLOK B">BLOK B</option>
+                                <option value="BLOK C">BLOK C</option>
+                                <option value="BLOK D">BLOK D</option>
+                                <option value="MAKMAL KOMPUTER & DEWAN TERBUKA">MAKMAL KOMPUTER & DEWAN TERBUKA</option>
+                                <option value="TEMPAT DUDUK SEKITAR MAKMAL SAINS & GELANGGANG PINGPONG">TEMPAT DUDUK SEKITAR MAKMAL SAINS & GELANGGANG PINGPONG</option>
+                                <option value="KANTIN">KANTIN</option>
+                                <option value="TANGGA BLOK">TANGGA BLOK</option>
+                                <option value="KOPERASI">KOPERASI</option>
+                            </select>
+                            <select id="kantinLokasi" class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
+                                <option value="-">-</option>
+                            </select>
                             <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
                                 + Tambah
                             </button>
@@ -312,53 +416,12 @@
                                         <th class="p-3 rounded-tl-xl">Nama</th>
                                         <th class="p-3">Hari</th>
                                         <th class="p-3">Syif</th>
-                                        <th class="p-3">Stesen</th>
+                                        <th class="p-3">Tempat</th>
+                                        <th class="p-3">Lokasi</th>
                                         <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
                                     </tr>
                                 </thead>
                                 <tbody id="kantinTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <!-- PAGAR PANEL -->
-                    <section id="tab-pagar" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
-                        <div class="border-b border-slate-200/80 pb-3">
-                            <span class="text-[11px] font-extrabold text-pink-700 uppercase tracking-wider">Kawalan Pintu Masuk</span>
-                            <h2 class="text-lg font-black text-slate-900">Jadual Jaga Pagar (Pagar)</h2>
-                        </div>
-
-                        <form id="pagarForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
-                            <input id="pagarName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                            <select id="pagarDay" class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800">
-                                <option value="Isnin">Isnin</option>
-                                <option value="Selasa">Selasa</option>
-                                <option value="Rabu">Rabu</option>
-                                <option value="Khamis">Khamis</option>
-                                <option value="Jumaat">Jumaat</option>
-                            </select>
-                            <input id="pagarGate" type="text" required autocomplete="off" placeholder="Pintu Pagar (cth: Utama)"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                            <input id="pagarSyif" type="text" required autocomplete="off" placeholder="Syif (cth: Pagi / Balik)"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
-                            <button type="submit" class="bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
-                                + Tambah
-                            </button>
-                        </form>
-
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs text-slate-700">
-                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
-                                    <tr>
-                                        <th class="p-3 rounded-tl-xl">Nama</th>
-                                        <th class="p-3">Hari</th>
-                                        <th class="p-3">Pintu Pagar</th>
-                                        <th class="p-3">Syif</th>
-                                        <th class="p-3 mt-only hidden text-right rounded-tr-xl">Tindakan</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="pagarTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
                             </table>
                         </div>
                     </section>
@@ -371,15 +434,15 @@
                         </div>
 
                         <form id="majlisForm" autocomplete="off" class="mt-only hidden grid sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
-                            <input id="majlisTitle" type="text" required autocomplete="off" placeholder="Tajuk Program"
+                            <input id="majlisTitle" type="text" required maxlength="150" autocomplete="off" placeholder="Tajuk Program"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
                             <input id="majlisDate" type="date" required autocomplete="off"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                            <input id="majlisLocation" type="text" required autocomplete="off" placeholder="Lokasi"
+                            <input id="majlisLocation" type="text" required maxlength="150" autocomplete="off" placeholder="Lokasi"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
-                            <input id="majlisName" type="text" required autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
+                            <input id="majlisName" type="text" required maxlength="150" autocomplete="off" placeholder="Nama Pengawas" list="prefectNamesList"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                            <input id="majlisRole" type="text" required autocomplete="off" placeholder="Peranan (cth: PA sistem)"
+                            <input id="majlisRole" type="text" required maxlength="150" autocomplete="off" placeholder="Peranan (cth: PA sistem)"
                                 class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
                             <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-navy-950 font-extrabold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
                                 + Tambah
@@ -403,7 +466,7 @@
                         </div>
                     </section>
 
-                    <!-- ATTENDANCE PANEL -->
+                    <!-- ATTENDANCE PANEL (Default sort: status -> Tidak Hadir to Hadir) -->
                     <section id="tab-attendance" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-4">
                         <div class="border-b border-slate-200/80 pb-3">
                             <span class="text-[11px] font-extrabold text-blue-700 uppercase tracking-wider">Rekod Harian</span>
@@ -412,18 +475,19 @@
 
                         <div class="grid sm:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
                             <div class="sm:col-span-2">
-                                <input id="attendanceSearchInput" type="text" autocomplete="off" placeholder="Cari ID, nama, kelas, atau catatan..."
+                                <input id="attendanceSearchInput" type="text" maxlength="150" autocomplete="off" placeholder="Cari nama, kelas, atau catatan..."
                                     class="w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
                             </div>
                             <select id="attendanceStatusFilter"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
                                 <option value="ALL">Semua Status</option>
                                 <option value="N/A">N/A</option>
                                 <option value="Hadir">Hadir</option>
                                 <option value="Tidak Hadir">Tidak Hadir</option>
                             </select>
                             <select id="attendanceSortSelect"
-                                class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                <option value="status" selected>Susun: Status (Tidak Hadir → Hadir)</option>
                                 <option value="name">Susun: Nama</option>
                                 <option value="className">Susun: Kelas</option>
                             </select>
@@ -433,8 +497,7 @@
                             <table class="w-full text-left text-xs text-slate-700">
                                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
                                     <tr>
-                                        <th class="p-3 rounded-tl-xl">ID</th>
-                                        <th class="p-3">Nama</th>
+                                        <th class="p-3 rounded-tl-xl">Nama</th>
                                         <th class="p-3">Kelas</th>
                                         <th class="p-3">Status</th>
                                         <th class="p-3">Catatan</th>
@@ -446,7 +509,7 @@
                         </div>
                     </section>
 
-                    <!-- MERIT PANEL -->
+                    <!-- MERIT PANEL (ID hidden, merit sort added, Log Merit 5/page up to 10 pages) -->
                     <section id="tab-merit" class="tab-panel hidden glass-card p-6 rounded-3xl border border-white/40 space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
                             <div>
@@ -462,29 +525,39 @@
 
                         <div id="meritControlsBar" class="teacher-only hidden bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 space-y-3">
                             <div class="grid sm:grid-cols-3 gap-3">
-                                <input id="meritSearchInput" type="text" autocomplete="off" placeholder="Cari nama pengawas..." list="prefectNamesList"
+                                <input id="meritSearchInput" type="text" maxlength="150" autocomplete="off" placeholder="Cari nama pengawas..." list="prefectNamesList"
                                     class="sm:col-span-2 w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
                                 <select id="meritSortSelect"
-                                    class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                    class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
                                     <option value="name">Susun: Nama</option>
                                     <option value="className">Susun: Kelas</option>
+                                    <option value="merit_desc">Merit: Tertinggi ke Terendah</option>
+                                    <option value="merit_asc">Merit: Terendah ke Tertinggi</option>
                                 </select>
                             </div>
-                            <form id="meritUpdateForm" autocomplete="off" class="grid sm:grid-cols-4 gap-3">
-                                <select id="meritActionSelect"
-                                    class="text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
-                                    <option value="-">-</option>
-                                    <option value="menambah">menambah</option>
-                                    <option value="menolak">menolak</option>
-                                </select>
-                                <input id="meritPointsNumber" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nombor sahaja"
-                                    class="text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
-                                <input id="meritReasonInput" type="text" maxlength="50" autocomplete="off" placeholder="Sebab (maks 50 aksara)"
-                                    class="text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800" />
-                                <button type="submit"
-                                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-                                    Kemaskini
-                                </button>
+                            <form id="meritUpdateForm" autocomplete="off" class="space-y-3">
+                                <div class="grid sm:grid-cols-3 gap-3">
+                                    <select id="meritActionSelect"
+                                        class="wrap-select text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                                        <option value="-">-</option>
+                                        <option value="menambah">menambah</option>
+                                        <option value="menolak">menolak</option>
+                                    </select>
+                                    <input id="meritPointsNumber" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="150" autocomplete="off" placeholder="Nombor sahaja"
+                                        class="text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800" />
+                                    <button type="submit"
+                                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                        Kemaskini
+                                    </button>
+                                </div>
+                                <div>
+                                    <label for="meritReasonInput" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                                        Sebab (maksimum 150 aksara)
+                                    </label>
+                                    <textarea id="meritReasonInput" rows="3" maxlength="150" autocomplete="off" placeholder="Masukkan sebab penambahan atau penolakan merit..."
+                                        class="w-full text-xs px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-800"></textarea>
+                                    <p id="meritReasonCount" class="text-[11px] text-slate-400 text-right mt-1">0 / 150</p>
+                                </div>
                             </form>
                         </div>
 
@@ -493,8 +566,7 @@
                             <table class="w-full text-left text-xs text-slate-700">
                                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
                                     <tr>
-                                        <th class="p-3 rounded-tl-xl">ID</th>
-                                        <th class="p-3">Nama</th>
+                                        <th class="p-3 rounded-tl-xl">Nama</th>
                                         <th class="p-3">Kelas</th>
                                         <th class="p-3">Mata</th>
                                         <th class="p-3">Tarikh Kemaskini</th>
@@ -505,22 +577,27 @@
                             </table>
                         </div>
 
-                        <div class="overflow-x-auto">
-                            <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2">Log Merit</h3>
-                            <table class="w-full text-left text-xs text-slate-700">
-                                <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
-                                    <tr>
-                                        <th class="p-3 rounded-tl-xl">ID</th>
-                                        <th class="p-3">Nama</th>
-                                        <th class="p-3">Kelas</th>
-                                        <th class="p-3">Mata</th>
-                                        <th class="p-3">Sebab</th>
-                                        <th class="p-3">Tarikh</th>
-                                        <th class="p-3 rounded-tr-xl">Masa</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="meritLogsTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
-                            </table>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider">Log Merit</h3>
+                                <span id="meritLogPageInfo" class="text-[11px] font-bold text-slate-500">Halaman 1 / 1</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs text-slate-700">
+                                    <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                                        <tr>
+                                            <th class="p-3 rounded-tl-xl">Nama</th>
+                                            <th class="p-3">Kelas</th>
+                                            <th class="p-3">Mata</th>
+                                            <th class="p-3">Sebab</th>
+                                            <th class="p-3">Tarikh</th>
+                                            <th class="p-3 rounded-tr-xl">Masa</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="meritLogsTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                                </table>
+                            </div>
+                            <div id="meritLogPaginationControls" class="flex items-center justify-between gap-2 pt-1"></div>
                         </div>
                     </section>
 
@@ -530,6 +607,62 @@
     </div>
 
     <datalist id="prefectNamesList"></datalist>
+
+    <!-- Create User Modal (Teacher Only) -->
+    <div id="createUserModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold text-purple-600 uppercase tracking-wider">Akses Guru Sahaja</span>
+                    <h3 class="text-base font-extrabold text-slate-900">Tambah Pengguna Baharu</h3>
+                </div>
+                <button type="button" onclick="closeCreateUserModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="createUserForm" autocomplete="off" class="space-y-3">
+                <div>
+                    <label for="newUserId" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">ID</label>
+                    <input id="newUserId" type="text" required maxlength="150" autocomplete="off" placeholder="cth: p_002"
+                        class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
+                </div>
+                <div>
+                    <label for="newUserPassword" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Katalaluan</label>
+                    <input id="newUserPassword" type="text" required maxlength="150" autocomplete="off" placeholder="Masukkan katalaluan"
+                        class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
+                </div>
+                <div>
+                    <label for="newUserName" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nama</label>
+                    <input id="newUserName" type="text" required maxlength="150" autocomplete="off" placeholder="Nama penuh"
+                        class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
+                </div>
+                <div>
+                    <label for="newUserClass" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Kelas</label>
+                    <input id="newUserClass" type="text" maxlength="150" autocomplete="off" placeholder="cth: 5 Arif"
+                        class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
+                </div>
+                <div>
+                    <label for="newUserTier" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tier</label>
+                    <select id="newUserTier" required class="wrap-select w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-800 cursor-pointer">
+                        <option value="Prefect">Prefect</option>
+                        <option value="MT (Majlis Tertinggi)">MT (Majlis Tertinggi)</option>
+                        <option value="Teacher">Teacher</option>
+                    </select>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeCreateUserModal()"
+                        class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3 rounded-xl cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs py-3 rounded-xl cursor-pointer">
+                        Sahkan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Attendance Check Modal -->
     <div id="attendanceModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -558,11 +691,11 @@
             <div id="attendanceNoteStep" class="hidden space-y-3">
                 <div>
                     <label for="attendanceNoteInput" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">
-                        Catatan (maksimum 50 aksara)
+                        Catatan (maksimum 150 aksara)
                     </label>
-                    <textarea id="attendanceNoteInput" maxlength="50" rows="3" autocomplete="off" placeholder="Nyatakan sebab tidak hadir..."
+                    <textarea id="attendanceNoteInput" maxlength="150" rows="3" autocomplete="off" placeholder="Nyatakan sebab tidak hadir..."
                         class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/30"></textarea>
-                    <p id="attendanceNoteCount" class="text-[11px] text-slate-400 text-right mt-1">0 / 50</p>
+                    <p id="attendanceNoteCount" class="text-[11px] text-slate-400 text-right mt-1">0 / 150</p>
                 </div>
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <button type="button" onclick="showAttendanceChoiceStep()"
@@ -604,7 +737,7 @@
 
             <form id="changePasswordForm" autocomplete="off" class="hidden space-y-3 pt-2 border-t border-slate-100">
                 <label for="newPasswordInput" class="block text-[11px] font-bold text-slate-600 uppercase">Kata Laluan Baharu</label>
-                <input id="newPasswordInput" type="text" required autocomplete="off" placeholder="Masukkan kata laluan baharu"
+                <input id="newPasswordInput" type="text" required maxlength="150" autocomplete="off" placeholder="Masukkan kata laluan baharu"
                     class="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl font-medium text-slate-800" />
                 <button type="submit" id="savePasswordBtn"
                     class="w-full bg-navy-900 hover:bg-slate-800 text-amber-400 font-bold text-xs py-2.5 rounded-xl cursor-pointer">
