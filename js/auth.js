@@ -115,21 +115,18 @@ function applyRoleUI() {
 
     if (ahliBtn) ahliBtn.classList.toggle("hidden", !teacherAccess);
 
+    // Keep button clickable so clicking pops up the locked message
     if (selfBtn) {
         const showSelf = isStudentOrMt(currentUser);
         selfBtn.classList.toggle("hidden", !showSelf);
         if (showSelf) {
             const allowed = canSelfCheckIn();
-            selfBtn.disabled = !allowed;
-            selfBtn.classList.toggle("opacity-60", !allowed);
-            selfBtn.classList.toggle("cursor-not-allowed", !allowed);
-            selfBtn.classList.toggle("cursor-pointer", allowed);
+            selfBtn.disabled = false;
+            selfBtn.classList.toggle("opacity-75", !allowed);
+            selfBtn.classList.add("cursor-pointer");
             if (selfBtnLabel) {
                 selfBtnLabel.textContent = allowed ? "Kehadiran" : `Terkunci (${getOwnAttendanceStatus()})`;
             }
-            selfBtn.title = allowed
-                ? "Tandakan kehadiran anda"
-                : "Sudah disemak. Hubungi guru (admin) secara bersemuka untuk ubah.";
         }
     }
 
