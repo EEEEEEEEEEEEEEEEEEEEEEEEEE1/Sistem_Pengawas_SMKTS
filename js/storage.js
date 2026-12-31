@@ -1,33 +1,79 @@
 let actionLoadingCount = 0;
-let holdLoadingForModal = false;
+let holdLoadingUntilModal = false;
+let pendingReleaseTimer = null;
 
-function syncActionLoadingUI() {
-    const el = document.getElementById("actionLoadingView");
-    if (!el) return;
-    const shouldShow = actionLoadingCount > 0 || holdLoadingForModal;
-    el.classList.toggle("hidden", !shouldShow);
+function updateActionLoadingOverlay() {
+    const overlay = document.getElementById("actionLoadingView");
+    if (!overlay) return;
+    const shouldShow = actionLoadingCount > 0 || holdLoadingUntilModal;
+    overlay.classList.toggle("hidden", !shouldShow);
 }
 
-function setActionLoading(show, options = {}) {
-    if (show) {
-        actionLoadingCount += 1;
-        if (options.holdUntilModal) {
-            holdLoadingForModal = true;
-        }
-    } else {
-        actionLoadingCount = Math.max(0, actionLoadingCount - 1);
+function setActionLoadingMessage(msg = "Loading") {
+    const textEl = document.getElementById("actionLoadingText");
+    if (textEl) textEl.textContent = msg;
+}
+
+function beginActionLoading(msg = "Loading") {
+    if (pendingReleaseTimer) {
+        clearTimeout(pendingReleaseTimer);
+        pendingReleaseTimer = null;
     }
-    syncActionLoadingUI();
+    setActionLoadingMessage(msg);
+    actionLoadingCount += 1;
+    updateActionLoadingOverlay();
+}
+
+function endActionLoading() {
+    actionLoadingCount = Math.max(0, actionLoadingCount - 1);
+    updateActionLoadingOverlay();
 }
 
 function releaseModalLoadingHold() {
-    holdLoadingForModal = false;
-    syncActionLoadingUI();
+    holdLoadingUntilModal = false;
+    if (pendingReleaseTimer) {
+        clearTimeout(pendingReleaseTimer);
+        pendingReleaseTimer = null;
+    }
+    updateActionLoadingOverlay();
 }
 
 document.addEventListener("infomodal:opened", () => {
     releaseModalLoadingHold();
 });
+
+function formatTime24hHMS(rawVal) {
+    if (rawVal === null || rawVal === undefined || rawVal === "") return "";
+    const s = String(rawVal).trim();
+
+    const m24 = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+    if (m24) {
+        const hh = String(Math.min(23, Number(m24[1]))).padStart(2, "0");
+        const mm = String(Math.min(59, Number(m24[2]))).padStart(2, "0");
+        const ss = String(Math.min(59, Number(m24[3] || 0))).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    const m12 = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(s);
+    if (m12) {
+        let hr = Number(m12[1]) % 12;
+        if (m12[4].toUpperCase() === "PM") hr += 12;
+        const hh = String(hr).padStart(2, "0");
+        const mm = String(Number(m12[2])).padStart(2, "0");
+        const ss = String(Number(m12[3] || 0)).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) {
+        const hh = String(parsed.getHours()).padStart(2, "0");
+        const mm = String(parsed.getMinutes()).padStart(2, "0");
+        const ss = String(parsed.getSeconds()).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    return s;
+}
 
 function getNow24hHMS() {
     const now = new Date();
@@ -37,36 +83,45 @@ function getNow24hHMS() {
     return `${hh}:${mm}:${ss}`;
 }
 
-function formatTime24hHMS(val) {
-    if (!val) return "";
-    const raw = String(val).trim();
-    const m24 = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(raw);
-    if (m24) {
-        return `${String(Math.min(23, Number(m24[1]))).padStart(2, "0")}:${String(Math.min(59, Number(m24[2]))).padStart(2, "0")}:${String(Math.min(59, Number(m24[3] || 0))).padStart(2, "0")}`;
-    }
-    const m12 = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(raw);
-    if (m12) {
-        let hr = Number(m12[1]) % 12;
-        if (m12[4].toUpperCase() === "PM") hr += 12;
-        return `${String(hr).padStart(2, "0")}:${String(Number(m12[2])).padStart(2, "0")}:${String(Number(m12[3] || 0)).padStart(2, "0")}`;
-    }
-    const d = new Date(raw);
-    if (!Number.isNaN(d.getTime())) {
-        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-    }
-    return raw;
+function getTodayDateString() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
 }
 
 async function fetchSheet(sheetName) {
-    const res = await fetch(`${APPS_SCRIPT_URL}?sheet=${encodeURIComponent(sheetName)}`);
-    if (!res.ok) throw new Error(`Failed to fetch ${sheetName}`);
-    return await res.json();
+    if (!APPS_SCRIPT_URL) {
+        throw new Error("APPS_SCRIPT_URL is not configured");
+    }
+    const url = `${APPS_SCRIPT_URL}?sheet=${encodeURIComponent(sheetName)}`;
+    const res = await fetch(url, { method: "GET", cache: "no-store" });
+    if (!res.ok) {
+        throw new Error(`HTTP ${res.status} fetching ${sheetName}`);
+    }
+    const json = await res.json();
+    if (json && json.ok === false) {
+        throw new Error(json.error || `Failed fetching ${sheetName}`);
+    }
+    if (Array.isArray(json)) return json;
+    if (Array.isArray(json?.data)) return json.data;
+    if (Array.isArray(json?.rows)) return json.rows;
+    return [];
 }
 
 async function postSheet(payload, options = {}) {
+    if (!APPS_SCRIPT_URL) {
+        throw new Error("APPS_SCRIPT_URL is not configured");
+    }
+
     const holdUntilModal = Boolean(options.holdUntilModal);
-    setActionLoading(true, { holdUntilModal });
-    let handedOffToModal = false;
+    const loadingMsg = options.loadingText || "Loading";
+
+    beginActionLoading(loadingMsg);
+    if (holdUntilModal) {
+        holdLoadingUntilModal = true;
+    }
 
     try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -74,35 +129,31 @@ async function postSheet(payload, options = {}) {
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("Failed to save to Google Sheets");
-        const data = await res.json();
-        handedOffToModal = holdUntilModal;
-        return data;
-    } finally {
-        setActionLoading(false);
-        if (!handedOffToModal) {
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status} posting to ${payload.sheet || "sheet"}`);
+        }
+        const text = await res.text();
+        let json = {};
+        try {
+            json = text ? JSON.parse(text) : {};
+        } catch (_) {
+            json = { ok: true };
+        }
+        if (json && json.ok === false) {
+            throw new Error(json.error || "Apps Script returned ok:false");
+        }
+        return json;
+    } catch (err) {
+        if (holdUntilModal) {
             releaseModalLoadingHold();
         }
-    }
-}
-
-async function loadAllData() {
-    const statusEl = document.getElementById("syncStatus");
-    if (statusEl) statusEl.textContent = "Menyelaraskan data...";
-
-    const [users, kantin, pagar, majlis, attendance, meritLogs, meritCurrent] = await Promise.all([
-        fetchSheet(SHEETS.USERS),
-        fetchSheet(SHEETS.KANTIN),
-        fetchSheet(SHEETS.PAGAR),
-        fetchSheet(SHEETS.MAJLIS),
-        fetchSheet(SHEETS.ATTENDANCE),
-        fetchSheet(SHEETS.MERIT_LOGS),
-        fetchSheet(SHEETS.MERIT_CURRENT)
-    ]);
-
-    db = { users, kantin, pagar, majlis, attendance, meritLogs, meritCurrent };
-
-    if (statusEl) {
-        statusEl.textContent = `Diselaraskan (${getNow24hHMS()})`;
+        throw err;
+    } finally {
+        endActionLoading();
+        if (holdUntilModal && holdLoadingUntilModal) {
+            pendingReleaseTimer = setTimeout(() => {
+                releaseModalLoadingHold();
+            }, 3000);
+        }
     }
 }
