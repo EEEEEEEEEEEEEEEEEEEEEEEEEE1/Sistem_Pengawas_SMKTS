@@ -68,7 +68,7 @@ async function handleLogin(e) {
     setLoginLoading(true);
 
     try {
-        await loadAllData();
+        await refreshAllData();
         const user = (Array.isArray(db.users) ? db.users : []).find(
             u => String(u.id ?? "").trim() === id && String(u.password ?? "").trim() === password
         );
@@ -100,6 +100,8 @@ function logout() {
 }
 
 function applyRoleUI() {
+    if (!currentUser) return;
+
     const tierLabel = currentUser.tier || "Prefect";
     document.getElementById("userDisplayName").textContent = currentUser.name || "";
     document.getElementById("userDisplayTier").textContent = tierLabel;
