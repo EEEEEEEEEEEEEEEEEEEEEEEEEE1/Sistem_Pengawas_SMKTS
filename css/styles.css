@@ -1,85 +1,182 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
 body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
     font-family: 'Inter', sans-serif;
-    background:
-        radial-gradient(circle at top left, rgba(148, 163, 184, 0.25), transparent 45%),
-        radial-gradient(circle at bottom right, rgba(71, 85, 105, 0.35), transparent 45%),
-        linear-gradient(135deg, #334155 0%, #475569 50%, #1e293b 100%);
-}
-
-select.wrap-select,
-select.wrap-select option {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    line-height: 1.35;
-}
-
-.glass-card {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    background: linear-gradient(135deg, #0b1120 0%, #1e293b 50%, #0f172a 100%);
+    overflow-x: clip;
 }
 
 .login-backdrop {
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(11, 17, 32, 0.72);
+    backdrop-filter: blur(8px);
 }
 
+.glass-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 20px 45px -15px rgba(2, 6, 23, 0.35);
+}
+
+/* Mobile slide-out navigation drawer */
 .mobile-drawer {
     transform: translateX(-100%);
-    transition: transform 0.25s ease-out;
+    transition: transform 0.25s ease-in-out;
 }
 
 .mobile-drawer.open {
     transform: translateX(0);
 }
 
+/* Pill navigation buttons */
 .pill-btn {
+    width: 100%;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    width: 100%;
-    padding: 0.55rem 0.95rem 0.55rem 0.55rem;
-    border-radius: 9999px;
-    color: #ffffff;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 1rem;
     font-weight: 700;
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-    cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.28);
     text-align: left;
+    border: 1px solid transparent;
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
 }
 
 .pill-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 22px rgba(15, 23, 42, 0.24);
-    filter: brightness(1.05);
-}
-
-.nav-pill.active {
-    outline: 3px solid rgba(11, 17, 32, 0.35);
-    transform: translateY(-1px);
-    filter: brightness(1.06);
+    transform: translateX(2px);
 }
 
 .pill-icon-circle {
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 9999px;
-    border: 2px solid rgba(255, 255, 255, 0.9);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.14);
 }
 
-.pill-indigo { background: linear-gradient(135deg, #6366f1, #4f46e5); }
-.pill-pink   { background: linear-gradient(135deg, #ec4899, #db2777); }
-.pill-teal   { background: linear-gradient(135deg, #2dd4bf, #0d9488); }
-.pill-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
-.pill-amber  { background: linear-gradient(135deg, #fbbf24, #d97706); }
-.pill-blue   { background: linear-gradient(135deg, #60a5fa, #2563eb); }
-.pill-slate  { background: linear-gradient(135deg, #64748b, #334155); }
+.pill-slate {
+    background-color: #f1f5f9;
+    color: #1e293b;
+}
+.pill-slate:hover {
+    background-color: #e2e8f0;
+}
+.pill-slate .pill-icon-circle {
+    background-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.pill-purple {
+    background-color: #faf5ff;
+    color: #6b21a8;
+}
+.pill-purple:hover {
+    background-color: #f3e8ff;
+}
+.pill-purple .pill-icon-circle {
+    background-color: #e9d5ff;
+    color: #7e22ce;
+}
+
+.pill-pink {
+    background-color: #fdf2f8;
+    color: #9d174d;
+}
+.pill-pink:hover {
+    background-color: #fce7f3;
+}
+.pill-pink .pill-icon-circle {
+    background-color: #fbcfe8;
+    color: #be185d;
+}
+
+.pill-teal {
+    background-color: #f0fdfa;
+    color: #115e59;
+}
+.pill-teal:hover {
+    background-color: #ccfbf1;
+}
+.pill-teal .pill-icon-circle {
+    background-color: #99f6e4;
+    color: #0f766e;
+}
+
+.pill-amber {
+    background-color: #fffbeb;
+    color: #92400e;
+}
+.pill-amber:hover {
+    background-color: #fef3c7;
+}
+.pill-amber .pill-icon-circle {
+    background-color: #fde68a;
+    color: #b45309;
+}
+
+.pill-blue {
+    background-color: #eff6ff;
+    color: #1e40af;
+}
+.pill-blue:hover {
+    background-color: #dbeafe;
+}
+.pill-blue .pill-icon-circle {
+    background-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
+.pill-indigo {
+    background-color: #eef2ff;
+    color: #3730a3;
+}
+.pill-indigo:hover {
+    background-color: #e0e7ff;
+}
+.pill-indigo .pill-icon-circle {
+    background-color: #c7d2fe;
+    color: #4338ca;
+}
+
+.nav-pill.active {
+    background-color: #0b1120;
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.45);
+    box-shadow: 0 10px 20px -8px rgba(11, 17, 32, 0.55);
+}
+
+.nav-pill.active .pill-icon-circle {
+    background-color: rgba(251, 191, 36, 0.18);
+    color: #fbbf24;
+}
+
+/* Select wrapping helper */
+.wrap-select {
+    text-overflow: ellipsis;
+}
+
+/* Force light appearance on Add User modal form controls */
+#createUserModal input,
+#createUserModal select,
+#createUserModal textarea {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    color-scheme: light !important;
+}
+
+#createUserModal input::placeholder,
+#createUserModal textarea::placeholder {
+    color: #64748b !important;
+    -webkit-text-fill-color: #64748b !important;
+}
