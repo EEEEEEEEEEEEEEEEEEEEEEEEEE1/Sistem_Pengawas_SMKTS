@@ -1,3 +1,19 @@
+let pendingImportedUsers = [];
+
+function getUserClass(u) {
+    return String(u?.className ?? u?.classname ?? "").trim();
+}
+
+function normalizeImportedTier(rawTier) {
+    const t = String(rawTier || "").trim();
+    if (!t) return "";
+    const lower = t.toLowerCase();
+    if (lower === "prefect") return "Prefect";
+    if (lower.includes("mt") || lower.includes("majlis tertinggi")) return "MT (Majlis Tertinggi)";
+    if (lower === "teacher" || lower === "guru") return "Teacher";
+    return t;
+}
+
 function openMobileDrawer() {
     syncMobileDrawerItems();
     const backdrop = document.getElementById("mobileDrawerBackdrop");
@@ -35,64 +51,203 @@ function syncMobileDrawerItems() {
     });
 }
 
+async function exportUserTemplateXlsx() {
+    if (!isTeacher()) {
+        openModuleModal("Akses Ditolak", "Hanya guru boleh mengeksport templat pengguna.");
+        return;
+    }
+    if (typeof XLSX === "undefined") {
+        openModuleModal("Ralat Pustaka", "Pustaka SheetJS (XLSX) tidak dimuatkan.");
+        return;
+    }
+
+    beginActionLoading("Sedang menyediakan fail...");
+    try {
+        const templateRows = await fetchSheet(SHEETS.USER_TEMPLATE);
+        const headers = ["id", "password", "name", "className", "tier"];
+
+        const rowsForSheet = Array.isArray(templateRows) && templateRows.length
+            ? templateRows.map(r => ({
+                id: String(r.id ?? "").trim(),
+                password: String(r.password ?? "").trim(),
+                name: String(r.name ?? "").trim(),
+                className: String(r.className ?? r.classname ?? "").trim(),
+                tier: String(r.tier ?? "").trim()
+            }))
+            : [{ id: "", password: "", name: "", className: "", tier: "" }];
+
+        const ws = XLSX.utils.json_to_sheet(rowsForSheet, { header: headers });
+        ws["!cols"] = [
+            { wch: 14 },
+            { wch: 18 },
+            { wch: 28 },
+            { wch: 16 },
+            { wch: 24 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, SHEETS.USER_TEMPLATE);
+        XLSX.writeFile(wb, "userTemplate.xlsx");
+    } catch (err) {
+        console.error(err);
+        openModuleModal("Ralat Eksport", "Gagal mengeksport templat XLSX daripada Google Sheets.");
+    } finally {
+        endActionLoading();
+    }
+}
+
+function resetImportUsersModalState() {
+    pendingImportedUsers = [];
+    const fileInput = document.getElementById("importUsersFileInput");
+    const fileLabel = document.getElementById("importUsersFileName");
+    const previewBox = document.getElementById("importUsersPreviewBox");
+    const previewList = document.getElementById("importUsersPreviewList");
+    const submitBtn = document.getElementById("importUsersSubmitBtn");
+
+    if (fileInput) fileInput.value = "";
+    if (fileLabel) fileLabel.textContent = "Tiada fail dipilih";
+    if (previewBox) previewBox.classList.add("hidden");
+    if (previewList) previewList.innerHTML = "";
+    if (submitBtn) submitBtn.disabled = true;
+}
+
 function openCreateUserModal() {
     if (!isTeacher()) {
         openModuleModal("Akses Ditolak", "Hanya guru (admin) boleh menambah pengguna.");
         return;
     }
-    document.getElementById("createUserForm")?.reset();
+    resetImportUsersModalState();
     document.getElementById("createUserModal")?.classList.remove("hidden");
 }
 
 function closeCreateUserModal() {
+    resetImportUsersModalState();
     document.getElementById("createUserModal")?.classList.add("hidden");
+}
+
+function handleUserTemplateFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) {
+        resetImportUsersModalState();
+        return;
+    }
+    if (typeof XLSX === "undefined") {
+        openModuleModal("Ralat Pustaka", "Pustaka SheetJS (XLSX) tidak dimuatkan.");
+        return;
+    }
+
+    document.getElementById("importUsersFileName").textContent = file.name;
+
+    const reader = new FileReader();
+    reader.onload = evt => {
+        try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[firstSheetName];
+            const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+            const existingIds = new Set(
+                (db.users || []).map(u => String(u.id || "").trim().toLowerCase())
+            );
+            const batchIds = new Set();
+
+            const valid = [];
+            let skippedCount = 0;
+
+            rawRows.forEach(row => {
+                const id = String(row.id ?? row.ID ?? "").trim().slice(0, 150);
+                const password = String(row.password ?? row.Password ?? row.katalaluan ?? "").trim().slice(0, 150);
+                const name = String(row.name ?? row.Name ?? row.nama ?? "").trim().slice(0, 150);
+                const className = String(row.className ?? row.classname ?? row.kelas ?? "").trim().slice(0, 150);
+                const tier = normalizeImportedTier(row.tier ?? row.Tier ?? row.pangkat);
+
+                const idKey = id.toLowerCase();
+                if (!id || !password || !name || !tier || existingIds.has(idKey) || batchIds.has(idKey)) {
+                    if (id || password || name || className || tier) skippedCount += 1;
+                    return;
+                }
+
+                batchIds.add(idKey);
+                valid.push({ id, password, name, className, tier });
+            });
+
+            pendingImportedUsers = valid;
+
+            const previewBox = document.getElementById("importUsersPreviewBox");
+            const summaryEl = document.getElementById("importUsersSummary");
+            const skippedEl = document.getElementById("importUsersSkipped");
+            const listEl = document.getElementById("importUsersPreviewList");
+            const submitBtn = document.getElementById("importUsersSubmitBtn");
+
+            if (summaryEl) summaryEl.textContent = `${valid.length} pengguna sah sedia ditambah`;
+            if (skippedEl) {
+                skippedEl.textContent = skippedCount > 0 ? `${skippedCount} baris diabaikan (kosong/duplikat/tidak sah)` : "";
+            }
+            if (listEl) {
+                listEl.innerHTML = valid.map(u =>
+                    `<li class="py-1.5 flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900 truncate">${u.name} <span class="font-mono text-slate-500">(${u.id})</span></span>
+                        <span class="text-purple-700 font-semibold shrink-0">${u.className || "-"} • ${u.tier}</span>
+                    </li>`
+                ).join("") || `<li class="py-2 text-center text-slate-400">Tiada baris baharu yang sah ditemui</li>`;
+            }
+
+            if (previewBox) previewBox.classList.remove("hidden");
+            if (submitBtn) submitBtn.disabled = valid.length === 0;
+        } catch (err) {
+            console.error(err);
+            resetImportUsersModalState();
+            openModuleModal("Ralat Fail", "Gagal membaca fail yang dipilih. Pastikan format fail sah.");
+        }
+    };
+    reader.readAsArrayBuffer(file);
 }
 
 async function handleCreateUserSubmit(e) {
     e.preventDefault();
     if (!isTeacher()) return;
 
-    const id = document.getElementById("newUserId").value.trim().slice(0, 150);
-    const password = document.getElementById("newUserPassword").value.trim().slice(0, 150);
-    const name = document.getElementById("newUserName").value.trim().slice(0, 150);
-    const className = document.getElementById("newUserClass").value.trim().slice(0, 150);
-    const tier = document.getElementById("newUserTier").value.trim();
-
-    if (!id || !password || !name || !tier) {
-        openModuleModal("Input Tidak Lengkap", "Sila isi ID, Katalaluan, Nama, dan Tier.");
+    if (!Array.isArray(pendingImportedUsers) || pendingImportedUsers.length === 0) {
+        openModuleModal("Tiada Data", "Sila pilih fail yang mengandungi sekurang-kurangnya satu pengguna baharu yang sah.");
         return;
     }
 
-    const duplicate = (db.users || []).some(
-        u => String(u.id || "").trim().toLowerCase() === id.toLowerCase()
-    );
-    if (duplicate) {
-        openModuleModal("ID Wujud", `ID "${id}" telah digunakan.`);
-        return;
-    }
+    const usersToAdd = [...pendingImportedUsers];
+    beginActionLoading(`Sedang menambah ${usersToAdd.length} pengguna...`);
 
     try {
-        await postSheet({
-            sheet: SHEETS.USERS,
-            action: "createUser",
-            id,
-            password,
-            name,
-            className,
-            tier
-        }, { holdUntilModal: true });
+        for (const u of usersToAdd) {
+            await postSheet({
+                sheet: SHEETS.USERS,
+                action: "createUser",
+                id: u.id,
+                password: u.password,
+                name: u.name,
+                className: u.className,
+                classname: u.className,
+                tier: u.tier
+            });
+        }
 
         closeCreateUserModal();
         await refreshAllData();
-        openModuleModal("Pengguna Ditambah", `Pengguna ${name} (${id}) berjaya ditambah.`);
+        openModuleModal("Import Berjaya", `${usersToAdd.length} pengguna baharu berjaya ditambah.`);
     } catch (err) {
         console.error(err);
-        releaseModalLoadingHold();
-        openModuleModal("Ralat", "Gagal menambah pengguna baharu.");
+        openModuleModal("Ralat Import", "Sebahagian atau semua pengguna gagal ditambah. Sila semak data dan cuba lagi.");
+    } finally {
+        endActionLoading();
     }
 }
 
 function openModuleModal(title, body) {
+    if (typeof releaseModalLoadingHold === "function") {
+        releaseModalLoadingHold();
+    }
+    const loader = document.getElementById("actionLoadingView");
+    if (loader) loader.classList.add("hidden");
+
     document.getElementById("modalTitle").innerText = title;
     document.getElementById("modalBody").innerText = body;
     document.getElementById("moduleModal").classList.remove("hidden");
@@ -107,7 +262,7 @@ function openProfileModal() {
     if (!currentUser) return;
     openModuleModal(
         "Profil Pengguna",
-        `ID: ${currentUser.id || "-"}\nKatalaluan: ${currentUser.password || "-"}\nNama: ${currentUser.name || "-"}\nKelas: ${currentUser.className || "-"}\nTier: ${currentUser.tier || "-"}`
+        `ID: ${currentUser.id || "-"}\nKatalaluan: ${currentUser.password || "-"}\nNama: ${currentUser.name || "-"}\nKelas: ${getUserClass(currentUser) || "-"}\nTier: ${currentUser.tier || "-"}`
     );
 }
 
@@ -140,18 +295,67 @@ function openUserActionModal(userId) {
 
     selectedUserForAction = target;
     document.getElementById("actionModalUserLabel").textContent = `${target.name || ""} (${target.id || ""}) • ${target.tier || ""}`;
-    document.getElementById("changePasswordForm").classList.add("hidden");
-    document.getElementById("newPasswordInput").value = "";
+    document.getElementById("changePasswordForm")?.classList.add("hidden");
+    document.getElementById("changeRankForm")?.classList.add("hidden");
+    if (document.getElementById("newPasswordInput")) {
+        document.getElementById("newPasswordInput").value = "";
+    }
     document.getElementById("userActionModal").classList.remove("hidden");
 }
 
 function closeUserActionModal() {
     document.getElementById("userActionModal").classList.add("hidden");
-    document.getElementById("changePasswordForm").classList.add("hidden");
+    document.getElementById("changePasswordForm")?.classList.add("hidden");
+    document.getElementById("changeRankForm")?.classList.add("hidden");
+}
+
+function openRankActionBox() {
+    if (!selectedUserForAction) return;
+    document.getElementById("changePasswordForm")?.classList.add("hidden");
+    const rankForm = document.getElementById("changeRankForm");
+    const rankSelect = document.getElementById("newRankSelect");
+    if (!rankForm || !rankSelect) return;
+
+    const currentTier = String(selectedUserForAction.tier || "").toLowerCase().includes("mt")
+        ? "MT (Majlis Tertinggi)"
+        : "Prefect";
+    rankSelect.value = currentTier;
+    rankForm.classList.remove("hidden");
+    rankSelect.focus();
+}
+
+async function handleSaveNewRank(e) {
+    e.preventDefault();
+    if (!isTeacher() || !selectedUserForAction) return;
+
+    const newTier = document.getElementById("newRankSelect")?.value;
+    if (!newTier) return;
+
+    try {
+        await postSheet({
+            sheet: SHEETS.USERS,
+            action: "updateTier",
+            id: selectedUserForAction.id,
+            tier: newTier
+        }, { holdUntilModal: true });
+
+        selectedUserForAction.tier = newTier;
+        const dbUser = (db.users || []).find(u => String(u.id) === String(selectedUserForAction.id));
+        if (dbUser) dbUser.tier = newTier;
+
+        closeUserActionModal();
+        renderAhli();
+        openModuleModal("Pangkat Dikemaskini", `Pangkat ${selectedUserForAction.name} kini: ${newTier}.`);
+    } catch (err) {
+        console.error(err);
+        releaseModalLoadingHold();
+        openModuleModal("Ralat", "Gagal mengemaskini pangkat pengguna.");
+    }
 }
 
 function openChangePasswordBox() {
     if (!selectedUserForAction) return;
+    document.getElementById("changeRankForm")?.classList.add("hidden");
     const form = document.getElementById("changePasswordForm");
     form.classList.remove("hidden");
     document.getElementById("newPasswordInput").value = selectedUserForAction.password || "";
@@ -194,6 +398,26 @@ function closeConfirmDeleteUserModal() {
     document.getElementById("confirmDeleteUserModal").classList.add("hidden");
 }
 
+function removeUserFromLocalSchedulesAndAttendance(targetId, targetName) {
+    const cleanId = String(targetId || "").trim().toLowerCase();
+    const cleanName = String(targetName || "").trim().toLowerCase();
+
+    const matchesRow = row => {
+        const rowId = String(row?.id || "").trim().toLowerCase();
+        const rowName = String(row?.name || "").trim().toLowerCase();
+        return (cleanId && rowId === cleanId) || (cleanName && rowName === cleanName);
+    };
+
+    const matchesNameOnly = row => {
+        const rowName = String(row?.name || "").trim().toLowerCase();
+        return Boolean(cleanName) && rowName === cleanName;
+    };
+
+    db.attendance = (db.attendance || []).filter(r => !matchesRow(r));
+    db.pagar = (db.pagar || []).filter(r => !matchesNameOnly(r));
+    db.kantin = (db.kantin || []).filter(r => !matchesNameOnly(r));
+}
+
 async function confirmDeleteUser() {
     if (!isTeacher() || !selectedUserForAction) return;
     const targetId = selectedUserForAction.id;
@@ -203,14 +427,22 @@ async function confirmDeleteUser() {
         await postSheet({
             sheet: SHEETS.USERS,
             action: "delete",
-            id: targetId
+            id: targetId,
+            name: targetName
         }, { holdUntilModal: true });
+
         db.users = (db.users || []).filter(u => String(u.id) !== String(targetId));
+        removeUserFromLocalSchedulesAndAttendance(targetId, targetName);
+
         closeConfirmDeleteUserModal();
         closeUserActionModal();
         selectedUserForAction = null;
-        renderAhli();
-        openModuleModal("Dipadamkan", `Pengguna ${targetName} (${targetId}) telah dipadamkan.`);
+        renderAll();
+        await refreshAllData();
+        openModuleModal(
+            "Dipadamkan",
+            `Pengguna ${targetName} (${targetId}) telah dipadamkan dan rekod berkaitan di Kehadiran serta Jadual Pagi/Rehat telah dibersihkan.`
+        );
     } catch (err) {
         console.error(err);
         releaseModalLoadingHold();
@@ -231,12 +463,13 @@ function renderAhli() {
     const filtered = sortAttendanceRows(
         users.filter(u => {
             const tier = String(u.tier || "");
+            const cls = getUserClass(u);
             const matchesTier = selectedTier === "ALL" || tier.toLowerCase() === selectedTier.toLowerCase();
             const matchesQuery =
                 !query ||
                 String(u.id || "").toLowerCase().includes(query) ||
                 String(u.name || "").toLowerCase().includes(query) ||
-                String(u.className || "").toLowerCase().includes(query) ||
+                cls.toLowerCase().includes(query) ||
                 tier.toLowerCase().includes(query);
             return matchesTier && matchesQuery;
         }),
@@ -258,7 +491,7 @@ function renderAhli() {
             <tr>
                 <td class="p-3 font-mono text-slate-600">${u.id || ""}</td>
                 <td class="p-3 font-bold text-slate-900">${u.name || ""}</td>
-                <td class="p-3">${u.className || ""}</td>
+                <td class="p-3">${getUserClass(u)}</td>
                 <td class="p-3"><span class="bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-bold">${u.tier || ""}</span></td>
                 <td class="p-3 font-mono text-slate-700">${passwordDisplay}</td>
                 <td class="p-3 text-right">${actionCell}</td>
@@ -285,12 +518,43 @@ function renderAll() {
 }
 
 async function refreshAllData() {
+    beginActionLoading();
     try {
-        await loadAllData();
-        renderAll();
+        const [users, pagar, kantin, majlis, attendance, meritCurrent, meritLogs] = await Promise.all([
+            fetchSheet(SHEETS.USERS),
+            fetchSheet(SHEETS.PAGAR),
+            fetchSheet(SHEETS.KANTIN),
+            fetchSheet(SHEETS.MAJLIS),
+            fetchSheet(SHEETS.ATTENDANCE),
+            fetchSheet(SHEETS.MERIT_CURRENT),
+            fetchSheet(SHEETS.MERIT_LOGS)
+        ]);
+
+        db.users = users;
+        db.pagar = pagar;
+        db.kantin = kantin;
+        db.majlis = majlis;
+        db.attendance = attendance;
+        db.meritCurrent = meritCurrent;
+        db.meritLogs = meritLogs;
+
+        const syncEl = document.getElementById("syncStatus");
+        if (syncEl) {
+            syncEl.textContent = `Diselaraskan (${getNow24hHMS()})`;
+        }
+
+        if (currentUser) {
+            renderAll();
+        }
     } catch (err) {
         console.error(err);
+        const syncEl = document.getElementById("syncStatus");
+        if (syncEl) {
+            syncEl.textContent = "Ralat penyelarasan Google Sheets";
+        }
         openModuleModal("Ralat Penyegerakan", "Gagal memuatkan data daripada Google Sheets.");
+    } finally {
+        endActionLoading();
     }
 }
 
@@ -326,12 +590,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    const pagarBadge = document.getElementById("pagarDateBadge");
+    if (pagarBadge && badge) {
+        pagarBadge.textContent = badge.textContent;
+    }
+
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("togglePasswordBtn").addEventListener("click", togglePasswordVisibility);
     document.getElementById("pagarForm").addEventListener("submit", addPagar);
     document.getElementById("kantinForm").addEventListener("submit", addKantin);
     document.getElementById("majlisForm").addEventListener("submit", addMajlis);
     document.getElementById("createUserForm").addEventListener("submit", handleCreateUserSubmit);
+    document.getElementById("chooseUsersFileBtn")?.addEventListener("click", () => {
+        document.getElementById("importUsersFileInput")?.click();
+    });
+    document.getElementById("importUsersFileInput")?.addEventListener("change", handleUserTemplateFileChange);
+    document.getElementById("changeRankForm")?.addEventListener("submit", handleSaveNewRank);
     document.getElementById("changePasswordForm").addEventListener("submit", handleSaveNewPassword);
     document.getElementById("meritUpdateForm").addEventListener("submit", handleMeritUpdateSubmit);
 
