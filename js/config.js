@@ -1,28 +1,32 @@
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzHKokD17Ls_TlWtsVN6HMmYmR3gKXeR04lwWxHWg5wsM06Cc9dIeFLpzku3JSGYDZ4Qw/exec";
-
-// Set image URL for Utama page; leave empty ("") to display placeholder
 const UTAMA_IMAGE_URL = "";
 
 const SHEETS = {
     USERS: "Users",
-    KANTIN: "Kantin",
-    PAGAR: "Pagar",
-    MAJLIS: "Majlis",
+    USER_TEMPLATE: "UserTemplate",
+    PAGAR: "JadualPagi",
+    KANTIN: "JadualRehat",
+    MAJLIS: "JadualMajlis",
     ATTENDANCE: "Attendance",
+    MERIT_CURRENT: "MeritCurrent",
     MERIT_LOGS: "MeritLogs",
-    MERIT_CURRENT: "MeritCurrent"
+    PAGI_PRINT: "PagiPrint",
+    REHAT_PRINT: "RehatPrint",
+    ATTENDANCE_PRINT: "AttendancePrint"
+};
+
+const db = {
+    users: [],
+    pagar: [],
+    kantin: [],
+    majlis: [],
+    attendance: [],
+    meritCurrent: [],
+    meritLogs: []
 };
 
 let currentUser = null;
 let selectedUserForAction = null;
 let selectedAttendanceUser = null;
-
-let db = {
-    users: [],
-    kantin: [],
-    pagar: [],
-    majlis: [],
-    attendance: [],
-    meritLogs: [],
-    meritCurrent: []
-};
+let meritLogCurrentPage = 1;
+const MERIT_LOG_PAGE_SIZE = 10;
